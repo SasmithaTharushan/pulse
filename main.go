@@ -95,6 +95,9 @@ func runOnce(ctx context.Context, client *http.Client, o opts) error {
 	}
 	st.Prune(ws)
 	st.Updated = time.Now().UTC()
+	if summary := st.weeklySummary(st.Updated); summary != "" {
+		alerts = append(alerts, summary)
+	}
 
 	if err := st.Save(o.data); err != nil {
 		return fmt.Errorf("save: %w", err)

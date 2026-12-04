@@ -34,6 +34,8 @@ func (s *Series) consecutiveFailures() int {
 type Store struct {
 	Updated time.Time          `json:"updated"`
 	Series  map[string]*Series `json:"series"`
+	// LastSummary is when the weekly summary was last sent.
+	LastSummary time.Time `json:"lastSummary"`
 }
 
 func LoadStore(path string) (*Store, error) {
