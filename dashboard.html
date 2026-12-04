@@ -24,9 +24,12 @@
   .banner { margin-top: 16px; padding: 14px 16px; border-radius: 10px; font-weight: 600;
             background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok); }
   .banner.bad { background: color-mix(in srgb, var(--bad) 14%, var(--card)); color: var(--bad); }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .incidents { margin: 0; padding-left: 18px; font-size: 13px; }
+  a.name { color: inherit; padding: 6px 0; }
+  @media (max-width: 480px) { main { padding-top: 20px; } .search form { flex-direction: column; } .tabs button, .search form > button { min-height: 44px; } }
   .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .target { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-decoration: none; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; }
@@ -74,6 +77,7 @@
     <span class="muted">Updated <time datetime="{{.UpdatedISO}}" id="upd">{{.Updated}}</time></span>
   </header>
 
+  {{if .SitePage}}<p><a href="index.html">← All sites</a></p>{{else}}
   <section class="search" id="search" hidden>
     <div class="tabs" role="group" aria-label="Search type">
       <button type="button" data-mode="stock" aria-pressed="true">Stock / crypto</button>
@@ -86,16 +90,17 @@
     <ul class="matches" id="search-matches"></ul>
     <div class="result" id="search-result" aria-live="polite"></div>
   </section>
+  {{end}}
 
   {{if .Sites}}
   {{if .DownCount}}<div class="banner bad">{{.DownCount}} site(s) down</div>
-  {{else}}<div class="banner">All sites operational</div>{{end}}
+  {{else}}<div class="banner">{{if .SitePage}}Operational{{else}}All sites operational{{end}}</div>{{end}}
 
   <h2>Websites</h2>
   <div class="grid">
   {{range .Sites}}
     <div class="card">
-      <div class="row"><span class="name">{{.Label}}</span><span class="status {{.Status}}">{{.Status}}</span></div>
+      <div class="row"><a class="name" href="{{.Page}}">{{.Label}}</a><span class="status {{.Status}}">{{.Status}}</span></div>
       <a class="target" href="{{.Target}}" rel="noopener">{{.Target}}</a>
       <div class="big">{{.Headline}}</div>
       <div class="muted">{{.Sub}}</div>
@@ -103,6 +108,10 @@
       {{if .Err}}<div class="err">{{.Err}}</div>{{end}}
       {{.Spark}}
       <div class="ticks" title="Last 60 checks, oldest first">{{range .Ticks}}<i class="{{.}}"></i>{{end}}</div>
+      {{if $.SitePage}}
+      <h2>Recent incidents</h2>
+      {{if .Incidents}}<ul class="incidents">{{range .Incidents}}<li>{{.}}</li>{{end}}</ul>{{else}}<div class="muted">None in the stored history.</div>{{end}}
+      {{else if .Incidents}}<div class="muted">Last incident: {{index .Incidents 0}}</div>{{end}}
     </div>
   {{end}}
   </div>
@@ -148,10 +157,10 @@
 
     // Refresh the dashboard every 5 minutes, unless the visitor is using search.
     setInterval(function () {
-      if (!input.value && !result.firstChild) location.reload();
+      if (!input || (!input.value && !result.firstChild)) location.reload();
     }, 300000);
 
-    if (base === null) return; // no API configured yet
+    if (base === null || !root) return; // no API configured yet
     root.hidden = false;
 
     function el(tag, cls, text) {

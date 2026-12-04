@@ -9,6 +9,7 @@ Pulse combines two of my earlier projects, websiteHealthChecker and stockmarketP
 ## Features
 - **Website monitoring:** Up / Slow / Down status, response time, 7, 30 and 90 day uptime, TLS certificate expiry
 - **Stock / crypto prices:** price, daily % change and a price sparkline (Yahoo Finance, no API key needed; Finnhub optional)
+- **A status page per site** with its recent incidents, linked from each card
 - **Alerts on Discord or Telegram:** site down/up (after N consecutive failures), large daily price moves, certificates expiring soon
 - **Static dashboard** with light/dark mode, plus raw data at `/history.json`
 - **Concurrent checks** with goroutines and per-check timeouts

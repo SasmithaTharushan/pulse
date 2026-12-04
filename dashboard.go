@@ -39,6 +39,8 @@ type cardView struct {
 	Sub           string
 	Change        float64
 	Err           string
+	Page          string   // this site's own status page
+	Incidents     []string // newest first
 	Spark         template.HTML
 	Ticks         []string // "ok" | "fail" | "none", oldest first
 }
@@ -49,6 +51,7 @@ type pageView struct {
 	Updated    string
 	UpdatedISO string
 	DownCount  int
+	SitePage   bool
 	Sites      []cardView
 	Stocks     []cardView
 }
@@ -69,6 +72,7 @@ func RenderDashboard(cfg *Config, st *Store, ws []Watcher, outDir string) error 
 		switch w.Kind() {
 		case "site":
 			c := siteCard(s, st.Updated)
+			c.Page, c.Incidents = pageName(w.ID()), s.incidents()
 			if !c.OK {
 				pv.DownCount++
 			}
@@ -81,7 +85,25 @@ func RenderDashboard(cfg *Config, st *Store, ws []Watcher, outDir string) error 
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.Create(filepath.Join(outDir, "index.html"))
+	if err := writePage(filepath.Join(outDir, "index.html"), pv); err != nil {
+		return err
+	}
+	for _, c := range pv.Sites {
+		one := pageView{Title: c.Label + " status", Updated: pv.Updated, UpdatedISO: pv.UpdatedISO,
+			SitePage: true, Sites: []cardView{c}}
+		if !c.OK {
+			one.DownCount = 1
+		}
+		if err := writePage(filepath.Join(outDir, c.Page), one); err != nil {
+			return err
+		}
+	}
+	// Publish the raw data too: a free JSON API at /history.json.
+	return st.Save(filepath.Join(outDir, "history.json"))
+}
+
+func writePage(path string, pv pageView) error {
+	f, err := os.Create(path)
 	if err != nil {
 		return err
 	}
@@ -89,11 +111,7 @@ func RenderDashboard(cfg *Config, st *Store, ws []Watcher, outDir string) error 
 		f.Close()
 		return err
 	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	// Publish the raw data too: a free JSON API at /history.json.
-	return st.Save(filepath.Join(outDir, "history.json"))
+	return f.Close()
 }
 
 func siteCard(s *Series, now time.Time) cardView {
