@@ -4,10 +4,10 @@
 
 🔗 **Live dashboard:** `https://sasmithatharushan.github.io/pulse/`
 
-Pulse combines two of my earlier projects, [websiteHealthChecker](https://github.com/SasmithaTharushan/websiteHealthChecker) and [stockmarketPriceScrapper](https://github.com/SasmithaTharushan/stockmarketPriceScrapper), into one service built around a single `Watcher` interface.
+Pulse combines two of my earlier projects, websiteHealthChecker and stockmarketPriceScrapper, into one service built around a single `Watcher` interface.
 
 ## Features
-- **Website monitoring:** status code, response time, uptime %, TLS certificate expiry
+- **Website monitoring:** Up / Slow / Down status, response time, 7, 30 and 90 day uptime, TLS certificate expiry
 - **Stock / crypto prices:** price, daily % change and a price sparkline (Yahoo Finance, no API key needed; Finnhub optional)
 - **Alerts on Discord or Telegram:** site down/up (after N consecutive failures), large daily price moves, certificates expiring soon
 - **Static dashboard** with light/dark mode, plus raw data at `/history.json`
@@ -34,7 +34,8 @@ Three free services, each doing what it's best at:
 
 ### Security & cost decisions
 - **SSRF protection:** `/api/check` fetches URLs that strangers type in, which could be abused to reach internal networks or cloud metadata (`169.254.169.254`). The guard runs inside the dialer on the **resolved IP at connect time**, so DNS rebinding and redirects to private addresses are blocked too. Only ports 80/443/8080/8443 are allowed. See `lookup/site.go`.
-- **CDN caching as rate limiting:** responses carry `s-maxage`, so Vercel's edge serves repeated lookups without calling Yahoo or the target site again.
+- **CDN caching:** responses carry `s-maxage`, so Vercel's edge serves repeated lookups without calling Yahoo or the target site again.
+- **Per-client rate limit:** 30 API requests a minute. It is held in memory, so on serverless hosting it applies per instance and is not a global quota.
 - **CORS** only allows the dashboard's origin (configurable with `ALLOWED_ORIGINS`).
 - **No HTML injection:** the search UI builds the page with `textContent` and never `innerHTML`.
 

@@ -17,8 +17,23 @@ var dashboardTmpl = template.Must(template.New("dash").Parse(dashboardHTML))
 
 const tickCount = 60
 
+// slowMs is the response time above which a working site is labelled "Slow".
+const slowMs = 1500
+
+func siteStatus(r Result) string {
+	switch {
+	case !r.OK:
+		return "Down"
+	case r.Value > slowMs:
+		return "Slow"
+	}
+	return "Up"
+}
+
 type cardView struct {
 	Label, Target string
+	Status        string // "Up" | "Slow" | "Down" (sites)
+	Uptime        string // 7, 30 and 90 day uptime (sites)
 	OK            bool
 	Headline      string
 	Sub           string
@@ -53,7 +68,7 @@ func RenderDashboard(cfg *Config, st *Store, ws []Watcher, outDir string) error 
 		}
 		switch w.Kind() {
 		case "site":
-			c := siteCard(s)
+			c := siteCard(s, st.Updated)
 			if !c.OK {
 				pv.DownCount++
 			}
@@ -81,11 +96,12 @@ func RenderDashboard(cfg *Config, st *Store, ws []Watcher, outDir string) error 
 	return st.Save(filepath.Join(outDir, "history.json"))
 }
 
-func siteCard(s *Series) cardView {
+func siteCard(s *Series, now time.Time) cardView {
 	last := s.Results[len(s.Results)-1]
-	c := cardView{Label: s.Label, Target: s.Target, OK: last.OK, Err: last.Err}
+	c := cardView{Label: s.Label, Target: s.Target, OK: last.OK, Err: last.Err,
+		Status: siteStatus(last), Uptime: s.uptimeSummary(now)}
 
-	var ok, n int
+	var ok int
 	var sum float64
 	var lat []float64
 	for _, r := range s.Results {
@@ -94,14 +110,13 @@ func siteCard(s *Series) cardView {
 			sum += r.Value
 			lat = append(lat, r.Value)
 		}
-		n++
 	}
 	if last.OK {
 		c.Headline = fmt.Sprintf("%.0f ms", last.Value)
 	} else {
 		c.Headline = "Down"
 	}
-	parts := []string{fmt.Sprintf("uptime %.2f%%", float64(ok)/float64(n)*100)}
+	var parts []string
 	if ok > 0 {
 		parts = append(parts, fmt.Sprintf("avg %.0f ms", sum/float64(ok)))
 	}

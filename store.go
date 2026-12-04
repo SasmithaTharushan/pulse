@@ -16,6 +16,7 @@ type Series struct {
 	Label       string   `json:"label"`
 	Target      string   `json:"target"`
 	Results     []Result `json:"results"`
+	Days        []Day    `json:"days,omitempty"`
 	Down        bool     `json:"down,omitempty"`        // site currently alerted as down
 	CertAlerted bool     `json:"certAlerted,omitempty"` // cert-expiry alert already sent
 	AlertedDay  string   `json:"alertedDay,omitempty"`  // stock: trading day already alerted
@@ -76,6 +77,13 @@ func (st *Store) Add(w Watcher, r Result, keep int) *Series {
 		st.Series[w.ID()] = s
 	}
 	s.Kind, s.Label, s.Target = w.Kind(), w.Label(), w.Target()
+	// History saved before daily totals existed is counted once.
+	if len(s.Days) == 0 {
+		for _, old := range s.Results {
+			s.count(old)
+		}
+	}
+	s.count(r)
 	s.Results = append(s.Results, r)
 	if len(s.Results) > keep {
 		s.Results = append([]Result(nil), s.Results[len(s.Results)-keep:]...)

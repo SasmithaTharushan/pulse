@@ -16,7 +16,8 @@ type Endpoint func(ctx context.Context, r *http.Request) (any, error)
 
 // Serve wraps an Endpoint with CORS, CDN caching and JSON error handling.
 // cacheSeconds lets Vercel's CDN reuse a response, so popular lookups don't
-// hit Yahoo or the target site again (this is the main rate limiter).
+// hit Yahoo or the target site again. Requests that reach the function are also
+// limited per client.
 func Serve(w http.ResponseWriter, r *http.Request, cacheSeconds int, fn Endpoint) {
 	h := w.Header()
 	if origin := r.Header.Get("Origin"); origin != "" && originAllowed(origin) {
@@ -33,6 +34,13 @@ func Serve(w http.ResponseWriter, r *http.Request, cacheSeconds int, fn Endpoint
 	case http.MethodGet:
 	default:
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "use GET"})
+		return
+	}
+
+	if !requests.allow(clientIP(r), time.Now()) {
+		h.Set("Cache-Control", "no-store")
+		h.Set("Retry-After", "60")
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests, try again in a minute"})
 		return
 	}
 
