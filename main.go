@@ -23,6 +23,8 @@ Usage:
               Check everything once, update history, render dashboard, send alerts.
   pulse serve [-config pulse.json] [-data data/history.json] [-out site] [-addr :8080]
               Run checks every intervalMinutes and serve the dashboard locally.
+  pulse notify-test
+              Send a test message to Discord/Telegram (exit code 1 if it fails).
   pulse check <url>
               One-off health check of a website (exit code 1 if down).
 `)
@@ -45,6 +47,11 @@ func main() {
 	case "serve":
 		o := parseOpts("serve", os.Args[2:])
 		serve(client, o)
+	case "notify-test":
+		if err := NotifyTest(context.Background(), client); err != nil {
+			log.Fatal(err)
+		}
+		log.Print("test message sent")
 	case "check":
 		if len(os.Args) < 3 {
 			usage()

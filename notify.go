@@ -20,27 +20,45 @@ func Notify(ctx context.Context, client *http.Client, msgs []string) {
 	if len(msgs) == 0 {
 		return
 	}
+	if sent, _ := send(ctx, client, msgs); sent == 0 {
+		log.Print("no notifier configured (set DISCORD_WEBHOOK_URL or TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)")
+	}
+}
+
+// NotifyTest sends one test message and reports whether it was delivered.
+func NotifyTest(ctx context.Context, client *http.Client) error {
+	sent, failed := send(ctx, client, []string{"pulse test message: alerts are connected."})
+	if sent == 0 {
+		return fmt.Errorf("no notifier configured: add the DISCORD_WEBHOOK_URL secret, or TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d test messages failed", failed, sent)
+	}
+	return nil
+}
+
+// send tries every configured channel and counts attempts and failures.
+func send(ctx context.Context, client *http.Client, msgs []string) (sent, failed int) {
 	text := strings.Join(msgs, "\n")
 	log.Printf("alerts:\n%s", text)
 
-	sent := false
 	if hook := os.Getenv("DISCORD_WEBHOOK_URL"); hook != "" {
-		sent = true
+		sent++
 		if err := postJSON(ctx, client, hook, map[string]string{"content": text}); err != nil {
+			failed++
 			log.Printf("discord: %v", err)
 		}
 	}
 	tok, chat := os.Getenv("TELEGRAM_BOT_TOKEN"), os.Getenv("TELEGRAM_CHAT_ID")
 	if tok != "" && chat != "" {
-		sent = true
+		sent++
 		u := "https://api.telegram.org/bot" + tok + "/sendMessage"
 		if err := postJSON(ctx, client, u, map[string]string{"chat_id": chat, "text": text}); err != nil {
+			failed++
 			log.Printf("telegram: %v", err) // error text never includes the token
 		}
 	}
-	if !sent {
-		log.Print("no notifier configured (set DISCORD_WEBHOOK_URL or TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)")
-	}
+	return sent, failed
 }
 
 func postJSON(ctx context.Context, client *http.Client, url string, v any) error {

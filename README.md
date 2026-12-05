@@ -64,6 +64,8 @@ type Watcher interface {
    | `DISCORD_WEBHOOK_URL` | Discord channel → Edit → Integrations → Webhooks → New → Copy URL |
    | `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` | Create a bot with @BotFather and get your chat id from @userinfobot |
    | `FINNHUB_TOKEN` | Free key from finnhub.io, if Yahoo ever starts blocking requests |
+
+   To check the connection, open **Actions → pulse → Run workflow**, tick **Send a test message** and run it.
 5. **Actions → pulse → Run workflow.** Your dashboard will be at `https://<username>.github.io/pulse/`.
 6. *(Live search)* Import the repo at [vercel.com/new](https://vercel.com/new) with Framework Preset **Other** and no build command. Put the resulting URL in `pulse.json` as `"apiBase"`, and set `ALLOWED_ORIGINS` in Vercel to your Pages origin if it differs from the default.
 
